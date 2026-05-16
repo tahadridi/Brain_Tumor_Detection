@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  MODEL_PATH: "/app/model/brain_tumor_cnn.pth"
+  LOG_LEVEL: "info"

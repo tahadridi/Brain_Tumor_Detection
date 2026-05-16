@@ -1,0 +1,27 @@
+services:
+  backend:
+    container_name: brain-tumor-backend-dev
+    build:
+      context: ./backend
+      target: dev
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app          # live code reload
+      - ./backend/model:/app/model  # model files
+    environment:
+      - ENV=development
+      - MODEL_PATH=/app/model/brain_tumor_cnn.pth
+      - LOG_LEVEL=debug
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    deploy:
+      replicas: 1
+
+  frontend:
+    container_name: brain-tumor-frontend-dev
+    ports:
+      - "3000:80"  # Use port 3000 to avoid conflict with other nginx containers
+    environment:
+      - NODE_ENV=development
+    deploy:
+      replicas: 1

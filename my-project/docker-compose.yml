@@ -1,0 +1,12 @@
+services:
+  backend:
+    build: ./backend
+    volumes:
+      - ./backend/model:/app/model
+    environment:
+      - MODEL_PATH=/app/model/brain_tumor_cnn.pth
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend

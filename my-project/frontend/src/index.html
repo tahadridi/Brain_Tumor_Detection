@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>NeuroScan AI | Brain Tumor Detection</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+      background: linear-gradient(145deg, #f6f9fc 0%, #eef2f7 100%);
+      min-height: 100vh;
+      padding: 24px;
+      position: relative;
+    }
+
+    /* animated grain / glass effect overlay */
+    .bg-noise {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMzAwIj48ZmlsdGVyIGlkPSJmIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjciIG51bU9jdGF2ZXM9IjMiLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWx0ZXI9InVybCgjZikiIG9wYWNpdHk9IjAuMDMiLz48L3N2Zz4=');
+      opacity: 0.2;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* main card */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(2px);
+      border-radius: 48px;
+      padding: 32px 28px 42px;
+      box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.25), 0 1px 2px rgba(0, 0, 0, 0.05);
+      transition: all 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+
+    /* header + glow icon */
+    .icon-wrapper {
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .brain-icon {
+      font-size: 64px;
+      display: inline-block;
+      filter: drop-shadow(0 8px 12px rgba(102, 126, 234, 0.3));
+      animation: float 3s ease-in-out infinite;
+    }
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      text-align: center;
+      background: linear-gradient(135deg, #1E2A78, #4F46E5, #9333EA);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      margin-bottom: 8px;
+      letter-spacing: -0.3px;
+    }
+    .tagline {
+      text-align: center;
+      color: #5b6e8c;
+      font-weight: 500;
+      margin-bottom: 32px;
+      font-size: 0.95rem;
+      border-bottom: 1px solid #e9edf2;
+      display: inline-block;
+      width: auto;
+      padding-bottom: 6px;
+    }
+    .sub {
+      text-align: center;
+    }
+
+    /* upload zone */
+    .upload-zone {
+      background: #f8fafd;
+      border-radius: 28px;
+      padding: 12px 20px 20px;
+      margin-bottom: 24px;
+      transition: all 0.2s;
+      border: 1px dashed #cbd5e1;
+    }
+    .btn-upload {
+      background: linear-gradient(105deg, #1e293b, #0f172a);
+      border: none;
+      color: white;
+      font-weight: 600;
+      font-size: 1rem;
+      padding: 14px 28px;
+      border-radius: 48px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.2);
+      margin-bottom: 14px;
+    }
+    .btn-upload:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 22px -8px rgba(0, 0, 0, 0.25);
+      background: linear-gradient(105deg, #111827, #0a0f1a);
+    }
+    .file-name {
+      font-size: 0.8rem;
+      color: #3b4e6e;
+      background: #eef3fc;
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 40px;
+      font-weight: 500;
+    }
+    .preview-frame {
+      margin-top: 20px;
+      border-radius: 24px;
+      overflow: hidden;
+      background: #f1f5f9;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s;
+    }
+    .mri-preview {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* loader */
+    .loader-container {
+      background: #ffffffdd;
+      backdrop-filter: blur(8px);
+      border-radius: 32px;
+      padding: 28px 20px;
+      text-align: center;
+      margin: 16px 0;
+    }
+    .spinner {
+      width: 46px;
+      height: 46px;
+      border: 4px solid #e2e8f0;
+      border-top: 4px solid #4f46e5;
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      animation: spin 0.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .loading-text {
+      font-weight: 500;
+      color: #1e293b;
+      letter-spacing: -0.2px;
+    }
+
+    /* error block */
+    .error-card {
+      background: #fff0f0;
+      border-left: 5px solid #e53e3e;
+      border-radius: 24px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 16px 0;
+      color: #b91c1c;
+      font-weight: 500;
+    }
+
+    /* results panel */
+    .results-panel {
+      background: linear-gradient(115deg, #ffffff 0%, #fefcf9 100%);
+      border-radius: 32px;
+      padding: 22px 24px;
+      margin-top: 24px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+      border: 1px solid #eef2f6;
+    }
+    .predict-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .pred-badge {
+      display: inline-flex;
+      padding: 8px 20px;
+      border-radius: 100px;
+      font-weight: 700;
+      font-size: 1.2rem;
+      color: white;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      letter-spacing: -0.2px;
+    }
+    .confidence-chip {
+      background: #f1f5f9;
+      padding: 6px 14px;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .confidence-chip strong {
+      color: #2563eb;
+    }
+    .prob-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .prob-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .prob-label {
+      width: 130px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: #1e293b;
+    }
+    .track-bar {
+      flex: 1;
+      background: #e4e7eb;
+      border-radius: 40px;
+      height: 32px;
+      overflow: hidden;
+      position: relative;
+    }
+    .fill-bar {
+      height: 100%;
+      border-radius: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 12px;
+      color: white;
+      font-weight: 700;
+      font-size: 0.7rem;
+      transition: width 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+    }
+    .percent-value {
+      min-width: 50px;
+      text-align: right;
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: #2c3e66;
+    }
+
+    /* footer / subtle */
+    .disclaimer {
+      text-align: center;
+      font-size: 0.7rem;
+      color: #7f8c8d;
+      margin-top: 28px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+      100% { transform: translateY(0px); }
+    }
+    button, .btn-upload {
+      font-family: inherit;
+    }
+    @media (max-width: 520px) {
+      .glass-card { padding: 24px 18px; }
+      .prob-label { width: 100px; font-size: 0.75rem; }
+      .fill-bar { font-size: 0.65rem; padding-right: 6px; }
+      h1 { font-size: 1.7rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="bg-noise"></div>
+<div class="container">
+  <div class="glass-card">
+    <div class="icon-wrapper">
+      <span class="brain-icon">🧠⚡</span>
+    </div>
+    <h1>NeuroScan AI</h1>
+    <div class="sub">
+      <div class="tagline">Deep Learning · MRI Analysis · Instant Insight</div>
+    </div>
+
+    <!-- upload section -->
+    <div class="upload-zone">
+      <div style="text-align: center;">
+        <button id="uploadBtn" class="btn-upload">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          Upload MRI Scan
+        </button>
+        <input type="file" id="fileInput" accept="image/*" style="display: none;" />
+        <div id="fileNameDisplay" class="file-name" style="display: none;"></div>
+      </div>
+      <div id="previewContainer" style="display: none;" class="preview-frame">
+        <img id="previewImage" class="mri-preview" alt="MRI preview" />
+      </div>
+    </div>
+
+    <!-- dynamic areas -->
+    <div id="loadingArea" style="display: none;">
+      <div class="loader-container">
+        <div class="spinner"></div>
+        <div class="loading-text">🔬 Analyzing neural patterns ...</div>
+        <div style="font-size: 0.75rem; margin-top: 10px; color:#6c757d;">This may take a few seconds</div>
+      </div>
+    </div>
+
+    <div id="errorArea" style="display: none;"></div>
+
+    <div id="resultArea" style="display: none;"></div>
+
+    <div class="disclaimer">
+      For research & educational purposes only. Always consult medical professionals.
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- classification labels & colors ----------
+  const CLASS_MAP = {
+    glioma:      { label: '🧬 Glioma',      color: '#e74c3c' },
+    meningioma:  { label: '🧠 Méningiome',  color: '#e67e22' },
+    no_tumor:    { label: '✅ No Tumor',     color: '#27ae60' },
+    pituitary:   { label: '🔮 Pituitary Tumor', color: '#8e44ad' },
+  };
+
+  // DOM elements
+  const fileInput = document.getElementById('fileInput');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const fileNameSpan = document.getElementById('fileNameDisplay');
+  const previewContainer = document.getElementById('previewContainer');
+  const previewImg = document.getElementById('previewImage');
+  const loadingDiv = document.getElementById('loadingArea');
+  const errorDiv = document.getElementById('errorArea');
+  const resultDiv = document.getElementById('resultArea');
+
+  // helper: reset UI (keep preview optional, but clear results)
+  function resetUI(keepPreview = false) {
+    if (!keepPreview) {
+      if (previewContainer) previewContainer.style.display = 'none';
+      previewImg.src = '';
+      fileNameSpan.style.display = 'none';
+      fileNameSpan.innerText = '';
+    }
+    // hide dynamic zones
+    if (loadingDiv) loadingDiv.style.display = 'none';
+    if (errorDiv) errorDiv.style.display = 'none';
+    if (resultDiv) resultDiv.style.display = 'none';
+    errorDiv.innerHTML = '';
+    resultDiv.innerHTML = '';
+  }
+
+  // show error message
+  function showError(message) {
+    resetUI(true);
+    errorDiv.style.display = 'block';
+    errorDiv.innerHTML = `
+      <div class="error-card">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>⚠️ ${escapeHtml(message)}</span>
+      </div>
+    `;
+  }
+
+  // simple escape helper
+  function escapeHtml(str) {
+    return str.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+      return c;
+    });
+  }
+
+  // render probability bars beautifully
+  function renderProbabilities(probs, predictionKey) {
+    const entries = Object.entries(probs).map(([key, prob]) => {
+      const info = CLASS_MAP[key] || { label: key, color: '#6c757d' };
+      return { key, label: info.label, prob: Number(prob), color: info.color };
+    });
+    // sort by probability descending for nicer display
+    entries.sort((a,b) => b.prob - a.prob);
+    
+    let barsHtml = '';
+    for (let item of entries) {
+      const percent = (item.prob * 100).toFixed(1);
+      const fillWidth = (item.prob * 100).toFixed(1);
+      barsHtml += `
+        <div class="prob-item">
+          <span class="prob-label">${escapeHtml(item.label)}</span>
+          <div class="track-bar">
+            <div class="fill-bar" style="width: ${fillWidth}%; background: ${item.color};">
+              <span>${percent}%</span>
+            </div>
+          </div>
+          <span class="percent-value">${percent}%</span>
+        </div>
+      `;
+    }
+    return barsHtml;
+  }
+
+  // display final result from backend JSON
+  function displayResult(data) {
+    if (!data || !data.prediction) {
+      showError('Invalid response from server');
+      return;
+    }
+    const predClass = data.prediction;
+    const classInfo = CLASS_MAP[predClass];
+    if (!classInfo) {
+      showError(`Unknown prediction: ${predClass}`);
+      return;
+    }
+    const confidence = data.confidence ? (data.confidence * 100).toFixed(1) : '?';
+    const probabilities = data.probabilities || {};
+    
+    // build prediction top header
+    const resultHtml = `
+      <div class="results-panel">
+        <div class="predict-header">
+          <div class="pred-badge" style="background: ${classInfo.color};">
+            ${classInfo.label}
+          </div>
+          <div class="confidence-chip">
+            🔍 Confidence · <strong>${confidence}%</strong>
+          </div>
+        </div>
+        <div style="margin-bottom: 12px; font-weight: 500; font-size: 0.85rem; color:#334155;">
+          📊 Distribution across classes
+        </div>
+        <div class="prob-list">
+          ${renderProbabilities(probabilities, predClass)}
+        </div>
+        <div style="margin-top: 18px; font-size: 0.7rem; background: #f4f9fe; border-radius: 20px; padding: 8px 14px; text-align:center;">
+          🧠 Model: ResNet-50 based · Explainable AI heatmap ready
+        </div>
+      </div>
+    `;
+    resultDiv.innerHTML = resultHtml;
+    resultDiv.style.display = 'block';
+  }
+
+  // main upload & API call
+  async function uploadAndPredict(file) {
+    if (!file) return;
+    
+    // reset everything except preview (we reset later but show new preview)
+    resetUI(false);
+    
+    // show file name + preview
+    fileNameSpan.innerText = `📁 ${file.name}`;
+    fileNameSpan.style.display = 'inline-block';
+    
+    // local preview
+    const objectUrl = URL.createObjectURL(file);
+    previewImg.src = objectUrl;
+    previewContainer.style.display = 'block';
+    
+    // show loading
+    loadingDiv.style.display = 'block';
+    
+    // prepare form data
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    // BACKEND_URL: Change this based on environment
+    // Local testing: http://localhost:8000
+    // Kubernetes: http://34.78.22.116:8000 (or your actual backend IP)
+    let BACKEND_URL = 'http://34.78.22.116:8000';  // 👈 For Kubernetes prod
+    // allow override via query param or global var? but keep your requirement
+    // optionally if the page is served from same origin we could check, but better use provided IP.
+    // I'll also implement a tiny check: if running on localhost and backend not reachable, you could adjust manually.
+    // but we keep explicit IP as per requirement.
+    // For robust, we allow dynamic override with REACT_APP_BACKEND_URL simulation using localStorage? not needed.
+    // For simplicity, we keep env simulation: if you set window.__BACKEND_URL it works.
+    if (window.__BACKEND_URL) BACKEND_URL = window.__BACKEND_URL;
+    
+    const predictEndpoint = `${BACKEND_URL}/predict`;
+    
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 45000); // 45s timeout
+      
+      const response = await fetch(predictEndpoint, {
+        method: 'POST',
+        body: formData,
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+      
+      if (!response.ok) {
+        let errorText = `Server responded with ${response.status}`;
+        try {
+          const errData = await response.json();
+          errorText = errData.detail || errData.message || errorText;
+        } catch(e) { /* ignore */ }
+        throw new Error(errorText);
+      }
+      
+      const resultJson = await response.json();
+      // success: hide loading, render result
+      loadingDiv.style.display = 'none';
+      displayResult(resultJson);
+      
+    } catch (err) {
+      loadingDiv.style.display = 'none';
+      let friendlyMsg = err.message;
+      if (err.name === 'AbortError') friendlyMsg = 'Request timeout. Backend might be slow or unreachable.';
+      if (friendlyMsg.includes('Failed to fetch') || friendlyMsg.includes('NetworkError')) {
+        friendlyMsg = 'Cannot connect to prediction server. Make sure backend is running at ' + BACKEND_URL;
+      }
+      showError(friendlyMsg);
+      console.error(err);
+    } finally {
+      // revoke object url to avoid memory leaks (optional)
+      // but we keep preview, we'll revoke later when new upload
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    }
+  }
+  
+  // ---- event listeners ----
+  uploadBtn.addEventListener('click', () => {
+    fileInput.click();
+  });
+  
+  fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    // check if image
+    if (!file.type.startsWith('image/')) {
+      showError('Please select a valid MRI image (JPEG, PNG)');
+      fileInput.value = '';
+      return;
+    }
+    uploadAndPredict(file);
+  });
+  
+  // tiny style: add hover effects for btn
+  const styleHover = document.createElement('style');
+  styleHover.textContent = `
+    .btn-upload:active { transform: scale(0.97); }
+    .track-bar { transition: all 0.2s; }
+    .fill-bar span { font-weight: 700; letter-spacing: 0.2px; }
+  `;
+  document.head.appendChild(styleHover);
+  
+  // optionally add instructions if user wants to see demo mode (not needed but nice)
+  console.log('NeuroScan frontend ready — uses backend endpoint: http://34.78.22.116:8000/predict');
+  // small note: if you need to change backend dynamically, you can set window.__BACKEND_URL before loading.
+  // we can also embed a small debug toggle (optional)
+  const originalUrl = 'http://34.78.22.116:8000';
+  // show endpoint in console for debugging
+  setTimeout(() => {
+    console.log(`🧠 Backend target: ${window.__BACKEND_URL || originalUrl}/predict`);
+  }, 100);
+</script>
+</body>
+</html>

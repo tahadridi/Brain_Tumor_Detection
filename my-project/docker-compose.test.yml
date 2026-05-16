@@ -1,0 +1,21 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      target: test
+    ports:
+      - "8001:8000"
+    environment:
+      - ENV=test
+      - MODEL_PATH=/app/model/brain_tumor_cnn.pth
+      - LOG_LEVEL=info
+    deploy:
+      replicas: 2
+
+  frontend:
+    ports:
+      - "81:80"
+    environment:
+      - NODE_ENV=test
+    deploy:
+      replicas: 2
